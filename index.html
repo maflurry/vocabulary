@@ -47,9 +47,13 @@
 <script>
 // Utilisés tant que liste.txt n'existe pas dans le dépôt.
 const EXEMPLE = `* chat : petit félin domestique
+
 * chien : animal qui aboie
+
 * éphémère : qui dure très peu de temps
+
 * aube : première lueur du jour
+
 * volubile : qui parle beaucoup`;
 
 let toutes = [], pile = [], erreurs = 0, repondu = false;
@@ -59,13 +63,25 @@ const $ = id => document.getElementById(id);
 // Sous un titre numéroté, on ne lit que les parties "Noms" et "Expressions".
 function lire(liste) {
   const majuscule = m => m.charAt(0).toLocaleUpperCase("fr") + m.slice(1);
-  let partieUtile = true;
-  return liste.split(/\r?\n/).map(ligne => {
+  let partieUtile = true, debutBloc = true;
+  return liste.split(/\r?\n/).map(brute => {
+    // Retire la mise en forme Markdown : gras, "\" devant un signe, "#" des titres.
+    const nette = brute.replace(/\*\*|__|\\(?=[^\w\s])/g, "");
+    const diese = /^\s*#+\s*/.test(nette);
+    const ligne = nette.replace(/^\s*#+\s*/, "");
     const titre = ligne.match(/^\s*\d+\s*[.)]\s*(.*)$/);
-    if (titre) { partieUtile = /^(noms|expressions)/i.test(titre[1]); return null; }
-    if (!partieUtile) return null;
+    const vide = !ligne.trim();
+    // Seule la première ligne d'un paragraphe peut être un mot.
+    const premiere = debutBloc;
+    debutBloc = vide || !!titre || diese;
+    if (titre || diese) {
+      const nom = titre ? titre[1] : ligne;
+      partieUtile = /^\s*(noms|expressions|vocabulaire)/i.test(nom);
+      return null;
+    }
+    if (!partieUtile || !premiere) return null;
     const propre = ligne.replace(/^\s*(?:[*•\-–◦]\s+)?/, "");
-    const i = propre.indexOf(":");
+    const i = propre.search(/:|\s=\s/) + (/^[^:]*?\s=\s/.test(propre) ? 1 : 0);
     if (i < 1) return null;
     const mot = propre.slice(0, i).trim();
     const definition = propre.slice(i + 1).trim();
