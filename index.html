@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mes révisions</title>
+<style>
+  :root { --fond:#1f3a34; --fiche:#fffdf5; --encre:#1d2433; --clair:#f3efe0; --trait:#c9d8e8; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; background:var(--fond); color:var(--clair); font-family:Georgia,"Times New Roman",serif; }
+  main { max-width:480px; margin:0 auto; padding:28px 18px; }
+  header { display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+  h1 { font-size:28px; font-weight:400; font-style:italic; margin:0; }
+  #compte, #info { font-size:14px; opacity:.85; }
+  #piste { height:3px; background:rgba(255,255,255,.2); margin-bottom:22px; }
+  #barre { height:100%; width:0; background:#e8b84a; transition:width .3s; }
+  button { font:inherit; color:var(--clair); background:transparent; border:1px solid rgba(243,239,224,.55); border-radius:4px; padding:14px; cursor:pointer; }
+  button:active { transform:scale(.98); }
+  #carte { width:100%; min-height:300px; padding:56px 24px 32px; border:0; border-radius:6px; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:18px; overflow-wrap:anywhere; color:var(--encre); box-shadow:6px 6px 0 rgba(0,0,0,.28);
+    background:linear-gradient(transparent 43px,#d9534f 43px,#d9534f 45px,transparent 45px), repeating-linear-gradient(transparent 0 31px,var(--trait) 31px 32px) 0 13px, var(--fiche); }
+  #carte.tourne { animation:tourne .3s ease-out; }
+  @keyframes tourne { from { transform:rotateX(90deg); } to { transform:rotateX(0); } }
+  @media (prefers-reduced-motion: reduce) { #carte.tourne { animation:none; } }
+  #texte { font-size:36px; }
+  #carte.verso #texte { font-size:23px; font-style:italic; line-height:1.4; }
+  #aide { font-size:13px; color:#5b6475; }
+  .ligne { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:18px; }
+  .ligne + .ligne { margin-top:12px; }
+  #revoir { background:#c2451e; border-color:#c2451e; color:#fff; }
+  #su { background:#2e7d46; border-color:#7fc795; color:#fff; }
+  #info { text-align:center; }
+</style>
+</head>
+<body>
+<main>
+  <header><h1>Mes révisions</h1><span id="compte" aria-live="polite"></span></header>
+  <div id="piste" aria-hidden="true"><div id="barre"></div></div>
+  <button id="carte"><span id="texte" aria-live="polite">Chargement…</span><span id="aide"></span></button>
+  <div class="ligne"><button id="revoir">À revoir</button><button id="su">Je savais</button></div>
+  <div class="ligne"><button id="melanger">Mélanger</button><button id="recommencer">Recommencer</button></div>
+  <p id="info" aria-live="polite"></p>
+</main>
+
+<script>
+// Adresse du relais Google Apps Script : on la collera ici à l'étape suivante.
+const ADRESSE_RELAIS = "";
+
+const EXEMPLE = `* chat : petit félin domestique
+* chien : animal qui aboie
+* éphémère : qui dure très peu de temps`;
+
+let toutes = [], pile = [], verso = false;
+const $ = id => document.getElementById(id);
+
+// Une ligne = "mot : définition". On coupe au premier ":".
+function lire(liste) {
+  const majuscule = m => m.charAt(0).toLocaleUpperCase("fr") + m.slice(1);
+  return liste.split(/\r?\n/).map(ligne => {
+    const propre = ligne.replace(/^\s*(?:[*•\-–◦]\s+)?/, "");
+    const i = propre.indexOf(":");
+    if (i < 1) return null;
+    const mot = propre.slice(0, i).trim();
+    const definition = propre.slice(i + 1).trim();
+    return mot && definition ? { mot: majuscule(mot), definition } : null;
+  }).filter(Boolean);
+}
+
+function afficher() {
+  const c = pile[0];
+  $("carte").classList.toggle("verso", verso && !!c);
+  $("texte").textContent = c ? (verso ? c.definition : c.mot) : (toutes.length ? "Bravo, terminé !" : "Aucun mot trouvé");
+  $("aide").textContent = c ? (verso ? "Définition" : "Touche la carte pour la retourner") : "";
+  $("barre").style.width = (toutes.length ? 100 * (toutes.length - pile.length) / toutes.length : 0) + "%";
+  $("compte").textContent = pile.length + (pile.length > 1 ? " cartes restantes" : " carte restante");
+}
+
+function melanger(t) {
+  for (let i = t.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [t[i], t[j]] = [t[j], t[i]];
+  }
+  return t;
+}
+
+function tourner() {
+  const c = $("carte");
+  c.classList.remove("tourne"); void c.offsetWidth; c.classList.add("tourne");
+}
+
+function recommencer() { pile = melanger([...toutes]); verso = false; afficher(); }
+
+$("carte").onclick = () => { if (pile.length) { verso = !verso; afficher(); tourner(); } };
+$("su").onclick = () => { pile.shift(); verso = false; afficher(); };
+$("revoir").onclick = () => { if (pile.length) pile.push(pile.shift()); verso = false; afficher(); };
+$("melanger").onclick = () => { melanger(pile); verso = false; afficher(); };
+$("recommencer").onclick = recommencer;
+
+async function charger() {
+  let liste = EXEMPLE, info = "Mots d'exemple : le relais n'est pas encore branché.";
+  if (ADRESSE_RELAIS) {
+    try {
+      const reponse = await fetch(ADRESSE_RELAIS, { cache: "no-store" });
+      if (!reponse.ok) throw new Error();
+      liste = await reponse.text();
+      if (!lire(liste).length) throw new Error();
+      info = "";
+      try { localStorage.setItem("liste", liste); } catch (e) {}
+    } catch (e) {
+      let ancienne = null;
+      try { ancienne = localStorage.getItem("liste"); } catch (e2) {}
+      liste = ancienne || "";
+      info = ancienne ? "Relais injoignable : voici la dernière liste enregistrée." : "Impossible de charger la liste. Recharge la page.";
+    }
+  }
+  toutes = lire(liste);
+  $("info").textContent = info;
+  recommencer();
+}
+charger();
+</script>
+</body>
+</html>
