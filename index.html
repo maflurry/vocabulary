@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mes révisions</title>
+<title>Vocabulaire</title>
 <style>
   :root { --fond:#1f3a34; --fiche:#fffdf5; --encre:#1d2433; --clair:#f3efe0; --trait:#c9d8e8; }
   * { box-sizing:border-box; }
@@ -23,7 +23,7 @@
   @media (prefers-reduced-motion: reduce) { #carte.tourne { animation:none; } }
   #texte { font-size:36px; }
   #carte.verso #texte { font-size:23px; font-style:italic; line-height:1.4; }
-  #aide { font-size:13px; color:#5b6475; }
+  #aide { font-size:14px; text-align:center; margin:0 0 14px; min-height:1.3em; opacity:.85; }
   .ligne { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:18px; }
   .ligne + .ligne { margin-top:12px; }
   #revoir { background:#c2451e; border-color:#c2451e; color:#fff; }
@@ -33,9 +33,10 @@
 </head>
 <body>
 <main>
-  <header><h1>Mes révisions</h1><span id="compte" aria-live="polite"></span></header>
+  <header><h1>Vocabulaire</h1><span id="compte" aria-live="polite"></span></header>
   <div id="piste" aria-hidden="true"><div id="barre"></div></div>
-  <button id="carte"><span id="texte" aria-live="polite">Chargement…</span><span id="aide"></span></button>
+  <p id="aide"></p>
+  <button id="carte"><span id="texte" aria-live="polite">Chargement…</span></button>
   <div class="ligne"><button id="revoir">À revoir</button><button id="su">Je savais</button></div>
   <div class="ligne"><button id="melanger">Mélanger</button><button id="recommencer">Recommencer</button></div>
   <p id="info" aria-live="polite"></p>
@@ -69,7 +70,7 @@ function afficher() {
   const c = pile[0];
   $("carte").classList.toggle("verso", verso && !!c);
   $("texte").textContent = c ? (verso ? c.definition : c.mot) : (toutes.length ? "Bravo, terminé !" : "Aucun mot trouvé");
-  $("aide").textContent = c ? (verso ? "Définition" : "Touche la carte pour la retourner") : "";
+  $("aide").textContent = c ? "Touche la carte pour la retourner" : "";
   $("barre").style.width = (toutes.length ? 100 * (toutes.length - pile.length) / toutes.length : 0) + "%";
   $("compte").textContent = pile.length + (pile.length > 1 ? " cartes restantes" : " carte restante");
 }
